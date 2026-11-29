@@ -1,51 +1,36 @@
-<!-- nagiyu-package-template から作った、npm パッケージのリポジトリの README の雛形。リポジトリ名と説明を書き換えて使う -->
+# nagiyu-nextjs
 
-# リポジトリ名
-
-<!-- このパッケージが何かを書く。npmjs.com のパッケージのページにもこの README が出る -->
+`@nagiyu/nextjs` は、nagiyu のサービスが使う、Next.js の認証・API ルート・セッションの共通部品のパッケージ。
 
 運用ルール・skill・agent・docs の正本は [nagiyu-platform](https://github.com/nagiyu/nagiyu-platform) にある。
 
-## 作った直後にやること
+## 入口
 
-<!-- やり終えたら、この節は消す -->
+| specifier | 中身 |
+|---|---|
+| `@nagiyu/nextjs` | 認証の設定とミドルウェア、API ルートの認証・エラーレスポンス・エラーの報告、セッションの取得、リポジトリの初期化、ページネーション、リクエストボディの読み取り、ヘルスチェック、Web Push のルート |
+| `@nagiyu/nextjs/middleware` | 認証のミドルウェアだけ |
+| `@nagiyu/nextjs/session` | セッションの取得とテストセッションだけ |
+| `@nagiyu/nextjs/types/next-auth` | next-auth の `Session` と JWT の型を、`@nagiyu/common` の `SessionUser` に合わせる型の拡張 (型だけ) |
 
-### テンプレートから作るとき
+型の拡張のほかは、ESM (`import`) と CommonJS (`require`) の両方を同梱している。ESM 版は Next.js のバンドラーを通して読む前提で、`next/server` を拡張子なしで import している。
 
-- 「Include all branches」はオフのままにする。オンにすると、ブランチどうしの履歴がつながらず、`develop` から `master` への PR を作れなくなる
-- 作ったら、`develop` から `master` を切る
+peer dependency は `next` と、`withRepository` などを使うときの `@aws-sdk/lib-dynamodb` (任意)。
 
-### GitHub の設定
+各機能の振る舞いは [`docs/`](./docs/) にある。
 
-- Settings → General
-  - Default branch を `develop` にする
-  - Pull Requests → Automatically delete head branches を ON にする
-- Settings → Rules → Rulesets で、ブランチの保護を設定する
+## 開発
 
-### ファイル
+```sh
+npm ci
+npm run build          # dist/src (ESM と型) と dist/cjs (CommonJS) を作る
+npm run test:coverage  # カバレッジが 80% を下回ると失敗する
+npm run lint
+npm run format:check
+npm run check:package  # pack した tarball を、使う側と同じ形で読めるかを確かめる
+```
 
-- `package.json` を書き換える
-  - `name` を `@nagiyu/<パッケージ名>` にする
-  - `description` を書く
-  - `repository.url` を、このリポジトリの URL と完全に一致させる。Trusted Publisher と provenance の照合に使われるので、食い違うと publish が失敗する
-  - `files` に、配るファイルを足す
-  - 書き換えたら `npm install` を実行して、`package-lock.json` を合わせる
-- `README.md` の、リポジトリ名と説明を書き換える
-- `CLAUDE.md` の「このリポジトリ固有のこと」を埋める
-- `CODEOWNERS` を見直す
-- 必要に応じて、`.github/pull_request_template.md` にそのリポジトリ向けの項目を足す
-
-### npmjs.com の設定
-
-publish は `.github/workflows/publish.yml` から nagiyu/nagiyu-workflows の `npm-publish.yml` を呼んで行う。ふだんはトークンを使わず、trusted publishing (OIDC) で出す。まだ無いパッケージには Trusted Publisher を登録できないので、初回だけトークンで出す。
-
-1. 初回の publish だけ、npmjs.com で publish できる一時的なトークン (granular access token。期限は短くする) を作ってリポジトリの secret `NPM_TOKEN` に置き、`master` に入れて CI で出す。`publish.yml` は書き換えなくてよい (secret があればトークンで、無ければ OIDC で出る)
-2. npmjs.com のパッケージの Settings → Trusted Publisher に、GitHub Actions として次を登録する
-   - Organization or user: `nagiyu`
-   - Repository: このリポジトリの名前
-   - Workflow filename: `publish.yml` (登録に使うので、ファイル名を変えない)
-   - allowed actions に `npm publish` を付ける。付けないと publish が 403 になる
-3. トークンを npmjs.com で消し、リポジトリの secret `NPM_TOKEN` も消す
+PR では `.github/workflows/check.yml` が同じ検査を流す。
 
 ## ブランチとリリース
 
