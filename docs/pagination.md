@@ -1,6 +1,7 @@
 ---
 sources:
   - src/pagination.ts
+sources_hash: 8a0d3a191b6407f20986b6038114111ec7b04ab09a19ef5c76bf47b6b6bf22c9
 ---
 
 # ページネーション
