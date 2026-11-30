@@ -1,6 +1,7 @@
 ---
 sources:
   - src/push.ts
+sources_hash: d419d2afcb448900850396d395a4bed176f8fe292f2062c1da4157b1973b9583
 ---
 
 # Web Push のルート
