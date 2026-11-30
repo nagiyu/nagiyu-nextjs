@@ -4,7 +4,7 @@
  * Provides error handling utilities for Next.js API Routes.
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server.js';
 import type { ErrorResponse } from '@nagiyu/common';
 import { ERROR_CODES } from '@nagiyu/common';
 import { PaginationValidationError } from './pagination.js';

@@ -4,7 +4,7 @@
  * Provides pagination utilities for Next.js API Routes.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server.js';
 import type { PaginatedResponse } from '@nagiyu/common';
 
 /**

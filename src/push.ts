@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server.js';
+import type { NextRequest } from 'next/server.js';
 import { checkPushEndpoint, createSubscriptionId } from '@nagiyu/common';
 import type { Permission, PushSubscription } from '@nagiyu/common';
 import { getAuthError } from './auth.js';
