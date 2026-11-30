@@ -13,7 +13,7 @@
 | `@nagiyu/nextjs/session` | セッションの取得とテストセッションだけ |
 | `@nagiyu/nextjs/types/next-auth` | next-auth の `Session` と JWT の型を、`@nagiyu/common` の `SessionUser` に合わせる型の拡張 (型だけ) |
 
-型の拡張のほかは、ESM (`import`) と CommonJS (`require`) の両方を同梱している。ESM 版は Next.js のバンドラーを通して読む前提で、`next/server` を拡張子なしで import している。
+型の拡張のほかは、ESM (`import`) と CommonJS (`require`) の両方を同梱している。どちらも、バンドラーを通さない素の Node からも読める。
 
 peer dependency は `next` と、`withRepository` などを使うときの `@aws-sdk/lib-dynamodb` (任意)。
 

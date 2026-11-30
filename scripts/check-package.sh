@@ -19,8 +19,9 @@ cd "$consumer"
 npm init -y >/dev/null
 npm install --silent --no-save --no-package-lock "$work_dir/$tarball" "next@$next_version" typescript@6 @types/node@26
 
-# exports の 3 つの入口を読む。
-# CJS 版は dist/cjs の {"type": "commonjs"} が無いと ESM として読まれて壊れるので、require で中身まで読む
+# exports の 3 つの入口を、require と import の両方で読む。
+# CJS 版は dist/cjs の {"type": "commonjs"} が無いと ESM として読まれて壊れるので、require で見る。
+# ESM 版は、next の中を拡張子なしで import すると素の Node が解決できない (next は exports を持たない) ので、import で見る
 cat > check.cjs <<'CJS'
 const nextjs = require('@nagiyu/nextjs');
 const middleware = require('@nagiyu/nextjs/middleware');
@@ -29,22 +30,20 @@ if (typeof nextjs.createHealthRoute !== 'function') throw new Error('require: @n
 if (typeof middleware.createAuthMiddleware !== 'function') throw new Error('require: @nagiyu/nextjs/middleware が読めない');
 if (typeof session.createSessionGetter !== 'function') throw new Error('require: @nagiyu/nextjs/session が読めない');
 CJS
-# ESM 版は next/server を拡張子なしで import しており、exports を持たない next の中を素の Node は解決できない。
-# Next.js のバンドラーを通せば読めるので、ここでは import の条件で入口が dist/src のファイルに解決され、そのファイルがあることまでを見る
 cat > check.mjs <<'MJS'
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-for (const specifier of ['@nagiyu/nextjs', '@nagiyu/nextjs/middleware', '@nagiyu/nextjs/session']) {
-  const file = fileURLToPath(import.meta.resolve(specifier));
-  if (!file.includes('/dist/src/') || !existsSync(file)) throw new Error(`import: ${specifier} が dist/src に解決されない (${file})`);
-}
+import * as nextjs from '@nagiyu/nextjs';
+import * as middleware from '@nagiyu/nextjs/middleware';
+import * as session from '@nagiyu/nextjs/session';
+if (typeof nextjs.createHealthRoute !== 'function') throw new Error('import: @nagiyu/nextjs が読めない');
+if (typeof middleware.createAuthMiddleware !== 'function') throw new Error('import: @nagiyu/nextjs/middleware が読めない');
+if (typeof session.createSessionGetter !== 'function') throw new Error('import: @nagiyu/nextjs/session が読めない');
 MJS
 node check.cjs
 node check.mjs
 
 # 配った型で検査されていることを、間違った型の引数が型エラーになることで見る。型が any に落ちると、ここで気づける。
-# 解決の仕方は、使う側の Next.js のアプリの既定の tsconfig (moduleResolution が bundler、skipLibCheck が true) に合わせる。
-# nodenext では、実行時と同じく next/server を解決できないため
+# skipLibCheck を付けるのは、依存の next-auth (@auth/core) の型の中に nodenext で解決できない import があり、こちらでは直せないため。
+# 付けても、このパッケージの型が解決できなければ any に落ち、下の @ts-expect-error で気づける
 # ./types/next-auth は型だけの入口なので、読み込んだときに next-auth の Session の user が SessionUser になることで見る
 cat > types-check.ts <<'TYPES'
 import '@nagiyu/nextjs/types/next-auth';
@@ -65,6 +64,6 @@ const roles: string[] = session.user.roles;
 void session.user.notExists;
 void roles;
 TYPES
-npx --no-install tsc --noEmit --strict --skipLibCheck --module esnext --moduleResolution bundler --types node types-check.ts
+npx --no-install tsc --noEmit --strict --skipLibCheck --module nodenext --moduleResolution nodenext --types node types-check.ts
 
 echo "ok: @nagiyu/nextjs"

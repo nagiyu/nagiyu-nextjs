@@ -5,7 +5,7 @@
  * Based on Stock Tracker's auth implementation.
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server.js';
 import type { Session, Permission } from '@nagiyu/common';
 import { ERROR_CODES, hasPermission } from '@nagiyu/common';
 

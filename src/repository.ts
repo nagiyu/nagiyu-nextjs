@@ -7,7 +7,7 @@
  * See Stock Tracker's dynamodb.ts for reference implementation.
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server.js';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
 /**

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server.js';
 import { ERROR_CODES, hasPermission } from '@nagiyu/common';
 import type { Permission } from '@nagiyu/common';
 
