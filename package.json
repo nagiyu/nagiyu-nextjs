@@ -68,7 +68,7 @@
     "@aws-sdk/lib-dynamodb": "^3.1063.0",
     "@jest/types": "^30.5.1",
     "@nagiyu/eslint-config": "^0.1.1",
-    "@nagiyu/toolchain": "^0.1.0",
+    "@nagiyu/toolchain": "^0.2.0",
     "@nagiyu/tsconfig": "^0.1.1",
     "next": "^16.4.1"
   }
