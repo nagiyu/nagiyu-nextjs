@@ -5,7 +5,7 @@ name: check
 # あわせて、docs のサイト (docs-site/) を検査する
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [develop, master, 'integration/**']
 
 permissions:
   contents: read
