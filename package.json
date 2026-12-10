@@ -1,6 +1,6 @@
 {
   "name": "@nagiyu/nextjs",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "nagiyu のサービスが使う、Next.js の認証・API ルート・セッションの共通部品",
   "license": "MIT OR Apache-2.0",
   "repository": {
