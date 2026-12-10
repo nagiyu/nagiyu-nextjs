@@ -1,6 +1,7 @@
 ---
 sources:
   - src/auth.ts
+sources_hash: 799f06784ca2edf4ab30ed4343dce8cc448124699d834b388f06fd19cc77b321
 ---
 
 # 認証付きルートハンドラ

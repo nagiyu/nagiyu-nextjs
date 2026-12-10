@@ -1,2 +1,5 @@
 # 文書は prettier にかけない。表記は nagiyu-platform の表記規約で揃えており、prettier の整形とぶつかるため
 *.md
+
+# docs のサイトは、別の npm プロジェクトとして docs-site/ の中で整形を確かめる
+docs-site/

@@ -1,6 +1,7 @@
 ---
 sources:
   - src/error.ts
+sources_hash: 25df20bdea3043cd2b41af312f8ad02bf5868e5d893bc02bd9c25e346dd0a845
 ---
 
 # エラーレスポンス

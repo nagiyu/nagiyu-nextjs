@@ -1,6 +1,7 @@
 ---
 sources:
   - src/health.ts
+sources_hash: eb790065e8b8dab4b80f08a79bb5536bba79da55dae927f66801ba6910ac64a0
 ---
 
 # ヘルスチェックのルート
