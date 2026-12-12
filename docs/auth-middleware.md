@@ -2,7 +2,7 @@
 sources:
   - src/middleware.ts
   - package.json
-sources_hash: 906827d68410fd83d9006aae2b156a1778a7419d5f6418cfd6ce9b975708b9b5
+sources_hash: 01a5d986ff453bca10c52a46716ef771c2a231f8901d192da3781a5ac9a29459
 ---
 
 # 認証ミドルウェア
@@ -24,6 +24,7 @@ sources_hash: 906827d68410fd83d9006aae2b156a1778a7419d5f6418cfd6ce9b975708b9b5
 | `requiredPermission` | 認証済みのユーザーに追加で求める権限 | なし |
 | `onForbidden` | 権限が足りないときの応答。`forbiddenPath` より優先する | 下の「権限なしの応答」 |
 | `forbiddenPath` | 権限が足りないページアクセスの飛び先 | `/forbidden` |
+| `defaultRoles` | `SKIP_AUTH_CHECK` が `'true'` のとき、テストユーザーのロールが決まらない場合に使うロール。`createSessionGetter` の `defaultRoles` と揃える | なし |
 
 ```typescript
 const authMiddleware = createAuthMiddleware({
@@ -39,13 +40,17 @@ const authMiddleware = createAuthMiddleware({
 
 | 順 | 条件 | 結果 |
 |---|---|---|
-| 1 | 環境変数 `SKIP_AUTH_CHECK` が文字列 `'true'` | 通す |
-| 2 | パスが `publicPaths` に含まれる、または `isPublicPath` が真 | 通す |
+| 1 | パスが `publicPaths` に含まれる、または `isPublicPath` が真 | 通す |
+| 2 | 環境変数 `SKIP_AUTH_CHECK` が文字列 `'true'` | 下の「認証を飛ばすテスト」 |
 | 3 | `request.auth` があり、`requiredPermission` がないか、満たしている | 通す |
 | 4 | `request.auth` があり、`requiredPermission` を満たさない | 権限なしの応答 |
 | 5 | `request.auth` がない | サインインへリダイレクト |
 
 `requiredPermission` を満たすのは、`request.auth.user.roles` のうち、その権限を持つロールが 1 つでもあるとき。`roles` がない、または配列でなければ、ロールなしとして扱う。権限の判定は[ロールと権限](https://github.com/nagiyu/nagiyu-common/blob/develop/docs/roles-and-permissions.md)に従う。
+
+### 認証を飛ばすテスト
+
+`SKIP_AUTH_CHECK` が `'true'` のときは、`request.auth` を見ず、サインインへも飛ばさない。`requiredPermission` があれば、テストユーザーのロールで判定し、満たさなければ権限なしの応答を返す。テストユーザーのロールは、ヘッダ `x-test-user-roles`、環境変数 `TEST_USER_ROLES`、`defaultRoles` の順に、最初に決まったものを使う。解釈は[セッション](session.md)のテストセッションと同じ。どれも決まらなければ、ロールなしとして扱う。ヘッダは、リクエストの `headers` から読む。
 
 ### 権限なしの応答
 
@@ -73,4 +78,5 @@ const authMiddleware = createAuthMiddleware({
 
 - 権限なしのページを rewrite ではなくリダイレクトにする。next-auth は `request.url` のオリジンを `AUTH_URL` に書き換えるため、rewrite 先が自分自身と一致せず、外部へのプロキシとして扱われてしまう。戻り先は `from` クエリで渡す
 - 権限なしのリダイレクト先に `APP_URL` を優先する。ECS の中では `request.url` が内部のホスト名になりうるため、公開 URL に飛ばすには `APP_URL` が要る
+- 認証を飛ばすテストでも、権限の判定は飛ばさない。サーバー側の `getSession()` と `/api/auth/session` はテストユーザーのロールを返すため、ミドルウェアだけが素通りすると、ロールの見え方が食い違い、権限なしの振る舞いを E2E で確かめられない
 - `/api` の権限なしは JSON の 403 にする。API の呼び出し側は、リダイレクトではなくステータスで分岐するため
