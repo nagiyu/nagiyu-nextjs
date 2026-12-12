@@ -2,7 +2,7 @@
 sources:
   - src/repository.ts
   - package.json
-sources_hash: b6d0d5b52609225fe1fbb1d3ad274ffdcc8e2223287e403dfebb49b93c53276d
+sources_hash: cc298458b274ea59bdb6b64bfe5bdc2b6b929a825f6c9ddb85c461d770e756c5
 ---
 
 # リポジトリの初期化
