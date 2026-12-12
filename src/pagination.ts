@@ -48,7 +48,7 @@ export class PaginationValidationError extends Error {
  *
  * @param request - Next.js リクエストオブジェクト
  * @returns ページネーションパラメータ (リポジトリの `PaginationOptions` としてそのまま渡せる)
- * @throws limit が無効な場合（1-100の範囲外）
+ * @throws limit が無効な場合 (数字だけでない、または 1-100 の範囲外)
  *
  * @example
  * ```typescript
@@ -64,9 +64,16 @@ export function parsePagination(request: NextRequest): PaginationParams {
   const limitParam = searchParams.get('limit');
   const lastKeyParam = searchParams.get('lastKey');
 
-  // limit のバリデーション (1-100)
+  // parseInt は先頭の数字だけを読んで残りを捨てるため、`1.5` や `1abc` が通ってしまう。
+  // 数字だけの文字列かを先に確かめる
+  if (limitParam && !/^[0-9]+$/.test(limitParam)) {
+    throw new PaginationValidationError(
+      PAGINATION_ERROR_MESSAGES.INVALID_LIMIT,
+      PAGINATION_ERROR_CODES.INVALID_LIMIT
+    );
+  }
   const limit = limitParam ? parseInt(limitParam, 10) : 50;
-  if (isNaN(limit) || limit < 1 || limit > 100) {
+  if (limit < 1 || limit > 100) {
     throw new PaginationValidationError(
       PAGINATION_ERROR_MESSAGES.INVALID_LIMIT,
       PAGINATION_ERROR_CODES.INVALID_LIMIT
