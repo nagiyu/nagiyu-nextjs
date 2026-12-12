@@ -21,13 +21,17 @@ type MockRequest = {
     search: string;
     href: string;
   };
+  headers?: {
+    get(name: string): string | null;
+  };
 };
 
-function createRequest(url: string, auth?: unknown): MockRequest {
+function createRequest(url: string, auth?: unknown, headers?: Record<string, string>): MockRequest {
   const parsedUrl = new URL(url);
   return {
     auth,
     url,
+    headers: headers && { get: (name: string) => headers[name] ?? null },
     nextUrl: {
       pathname: parsedUrl.pathname,
       search: parsedUrl.search,
@@ -44,6 +48,116 @@ describe('createAuthMiddleware', () => {
   beforeEach(() => {
     delete process.env.SKIP_AUTH_CHECK;
     delete process.env.APP_URL;
+    delete process.env.TEST_USER_ROLES;
+  });
+
+  describe('SKIP_AUTH_CHECK=true', () => {
+    beforeEach(() => {
+      process.env.SKIP_AUTH_CHECK = 'true';
+    });
+
+    it('x-test-user-roles のロールが permission を持てば通過する', () => {
+      const middleware = createAuthMiddleware({ requiredPermission: 'stocks:write-own' });
+
+      const response = middleware(
+        createRequest('https://example.com/chat', undefined, { 'x-test-user-roles': 'stock-user' })
+      );
+
+      expect(response).toEqual({ type: 'next' });
+    });
+
+    it('x-test-user-roles のロールが permission を持たなければページは /forbidden へリダイレクトする', () => {
+      const middleware = createAuthMiddleware({
+        requiredPermission: 'stocks:write-own',
+        defaultRoles: ['stock-user'],
+      });
+
+      const response = middleware(
+        createRequest('https://example.com/chat?tab=1', undefined, {
+          'x-test-user-roles': 'stock-viewer',
+        })
+      );
+
+      expect(response).toEqual({
+        type: 'redirect',
+        url: 'https://example.com/forbidden?from=%2Fchat%3Ftab%3D1',
+      });
+    });
+
+    it('permission を持たなければ API は JSON 403 を返す', () => {
+      const middleware = createAuthMiddleware({ requiredPermission: 'stocks:write-own' });
+
+      const response = middleware(
+        createRequest('https://example.com/api/chat', undefined, {
+          'x-test-user-roles': 'stock-viewer',
+        })
+      );
+
+      expect(response).toEqual({
+        type: 'json',
+        status: 403,
+        body: { error: 'FORBIDDEN', message: 'この操作を実行する権限がありません' },
+      });
+    });
+
+    it('ヘッダが無ければ TEST_USER_ROLES のロールで判定する', () => {
+      process.env.TEST_USER_ROLES = 'stock-viewer';
+      const middleware = createAuthMiddleware({
+        requiredPermission: 'stocks:write-own',
+        defaultRoles: ['stock-user'],
+      });
+
+      const response = middleware(createRequest('https://example.com/chat'));
+
+      expect(response).toEqual({
+        type: 'redirect',
+        url: 'https://example.com/forbidden?from=%2Fchat',
+      });
+    });
+
+    it('ヘッダも TEST_USER_ROLES も無ければ defaultRoles で判定する', () => {
+      const middleware = createAuthMiddleware({
+        requiredPermission: 'stocks:write-own',
+        defaultRoles: ['stock-user'],
+      });
+
+      const response = middleware(createRequest('https://example.com/chat'));
+
+      expect(response).toEqual({ type: 'next' });
+    });
+
+    it('ロールが 1 つも解決できなければ権限なしとして扱う', () => {
+      const middleware = createAuthMiddleware({ requiredPermission: 'stocks:write-own' });
+
+      const response = middleware(createRequest('https://example.com/chat'));
+
+      expect(response).toEqual({
+        type: 'redirect',
+        url: 'https://example.com/forbidden?from=%2Fchat',
+      });
+    });
+
+    it('onForbidden を指定すればその戻り値を返す', () => {
+      const middleware = createAuthMiddleware({
+        requiredPermission: 'stocks:write-own',
+        onForbidden: () => ({ type: 'custom' }) as never,
+      });
+
+      const response = middleware(createRequest('https://example.com/chat'));
+
+      expect(response).toEqual({ type: 'custom' });
+    });
+
+    it('publicPaths は permission チェックなしで通過する', () => {
+      const middleware = createAuthMiddleware({
+        publicPaths: ['/'],
+        requiredPermission: 'stocks:write-own',
+      });
+
+      const response = middleware(createRequest('https://example.com/'));
+
+      expect(response).toEqual({ type: 'next' });
+    });
   });
 
   it('SKIP_AUTH_CHECK=true の場合は認証チェックをスキップする', () => {
