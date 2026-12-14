@@ -1,6 +1,6 @@
 {
   "name": "@nagiyu/nextjs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "nagiyu のサービスが使う、Next.js の認証・API ルート・セッションの共通部品",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -49,7 +49,7 @@
     "check:package": "bash scripts/check-package.sh"
   },
   "dependencies": {
-    "@nagiyu/common": "^0.2.0",
+    "@nagiyu/common": "^0.3.0",
     "next-auth": "^5.0.0-beta.32"
   },
   "peerDependencies": {
@@ -67,9 +67,9 @@
   "devDependencies": {
     "@aws-sdk/lib-dynamodb": "^3.1063.0",
     "@jest/types": "^30.5.1",
-    "@nagiyu/eslint-config": "^0.1.1",
-    "@nagiyu/toolchain": "^0.2.0",
-    "@nagiyu/tsconfig": "^0.1.1",
+    "@nagiyu/eslint-config": "^0.2.0",
+    "@nagiyu/toolchain": "^0.3.0",
+    "@nagiyu/tsconfig": "^0.2.0",
     "next": "^16.4.1"
   }
 }
