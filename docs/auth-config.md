@@ -3,7 +3,7 @@ sources:
   - src/auth-config.ts
   - src/types/next-auth.d.ts
   - package.json
-sources_hash: 90f95f09d939c2eb74c75cbd4c5bae80f97ab036d0890572a161be92ec90b6cc
+sources_hash: af7e88d80e7e689d5f4e4c54dcfb1095349b06fa405c621467ea732e8b797304
 ---
 
 # NextAuth の設定
