@@ -2,7 +2,7 @@
 sources:
   - src/session.ts
   - package.json
-sources_hash: be8d4e987627ce6406dd3bb0f52a7d9a34f5affeb381b99bb3c5fa1d4b3ee9f5
+sources_hash: 5838364db38c7919ee9d014f96cc30267b387e8b386eb3f1d2684bccea9ad270
 ---
 
 # セッション取得とテストセッション
