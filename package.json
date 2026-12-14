@@ -1,6 +1,6 @@
 {
   "name": "@nagiyu/nextjs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "nagiyu のサービスが使う、Next.js の認証・API ルート・セッションの共通部品",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -49,7 +49,7 @@
     "check:package": "bash scripts/check-package.sh"
   },
   "dependencies": {
-    "@nagiyu/common": "^0.2.0",
+    "@nagiyu/common": "^0.3.0",
     "next-auth": "^5.0.0-beta.32"
   },
   "peerDependencies": {
