@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server.js';
 import { ERROR_CODES, hasPermission } from '@nagiyu/common';
 import type { Permission } from '@nagiyu/common';
+import { TEST_USER_ROLES_HEADER, parseTestUserRoles, resolveTestUser } from './session.js';
 
 export interface AuthMiddlewareRequest {
   auth?: unknown;
@@ -9,6 +10,13 @@ export interface AuthMiddlewareRequest {
     pathname: string;
     search: string;
     href: string;
+  };
+  /**
+   * リクエストヘッダ。`SKIP_AUTH_CHECK=true` のときに、テストユーザーのロールを
+   * `x-test-user-roles` から読むために使う。
+   */
+  headers?: {
+    get(name: string): string | null;
   };
 }
 
@@ -38,6 +46,11 @@ export interface CreateAuthMiddlewareOptions {
    * リダイレクト先のページは `from` クエリから戻り先を組み立てる。
    */
   forbiddenPath?: string;
+  /**
+   * `SKIP_AUTH_CHECK=true` のとき、テストユーザーのロールが未設定の場合に使う既定ロール。
+   * `createSessionGetter` の `defaultRoles` と揃える。
+   */
+  defaultRoles?: string[];
 }
 
 const MIDDLEWARE_ERROR_MESSAGES = {
@@ -99,44 +112,59 @@ export function createAuthMiddleware(options: CreateAuthMiddlewareOptions = {}) 
     requiredPermission,
     onForbidden,
     forbiddenPath = DEFAULT_FORBIDDEN_PATH,
+    defaultRoles,
   } = options;
 
   const publicPathSet = new Set(publicPaths);
 
-  return (request: AuthMiddlewareRequest): NextResponse => {
-    if (process.env.SKIP_AUTH_CHECK === 'true') {
-      return NextResponse.next();
+  const forbid = (request: AuthMiddlewareRequest): NextResponse => {
+    if (onForbidden) {
+      return onForbidden(request);
     }
+    const pathname = request.nextUrl.pathname;
+    // API は呼び出し側がステータスで分岐するため JSON 403 を返す。
+    if (isApiPath(pathname)) {
+      return NextResponse.json(
+        {
+          error: ERROR_CODES.FORBIDDEN,
+          message: MIDDLEWARE_ERROR_MESSAGES.FORBIDDEN,
+        },
+        { status: 403 }
+      );
+    }
+    // rewrite は使わない。next-auth が request.url のオリジンを AUTH_URL に書き換えるため、
+    // rewrite 先が自身と一致せず外部プロキシとして扱われる。
+    // 公開 URL へのリダイレクトにし、戻り先は from クエリで渡す。
+    const forbiddenUrl = new URL(forbiddenPath, getForbiddenBaseUrl(request));
+    forbiddenUrl.searchParams.set('from', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(forbiddenUrl);
+  };
 
+  return (request: AuthMiddlewareRequest): NextResponse => {
     const pathname = request.nextUrl.pathname;
     if (publicPathSet.has(pathname) || isPublicPath?.(pathname)) {
       return NextResponse.next();
     }
 
-    if (request.auth) {
+    // テストでは認証を飛ばすが、権限の判定は、getSession() や /api/auth/session と
+    // 同じ解決規則 (ヘッダ → TEST_USER_ROLES → 既定ロール) のテストユーザーのロールで行う。
+    // 飛ばすと、セッションのロールとミドルウェアの判定が食い違う。
+    if (process.env.SKIP_AUTH_CHECK === 'true') {
       if (requiredPermission) {
-        const roles = extractRoles(request.auth);
+        const { roles } = resolveTestUser({
+          defaultRoles,
+          roles: parseTestUserRoles(request.headers?.get(TEST_USER_ROLES_HEADER)),
+        });
         if (!hasPermission(roles, requiredPermission)) {
-          if (onForbidden) {
-            return onForbidden(request);
-          }
-          // API は呼び出し側がステータスで分岐するため JSON 403 を返す。
-          if (isApiPath(pathname)) {
-            return NextResponse.json(
-              {
-                error: ERROR_CODES.FORBIDDEN,
-                message: MIDDLEWARE_ERROR_MESSAGES.FORBIDDEN,
-              },
-              { status: 403 }
-            );
-          }
-          // rewrite は使わない。next-auth が request.url のオリジンを AUTH_URL に書き換えるため、
-          // rewrite 先が自身と一致せず外部プロキシとして扱われる。
-          // 公開 URL へのリダイレクトにし、戻り先は from クエリで渡す。
-          const forbiddenUrl = new URL(forbiddenPath, getForbiddenBaseUrl(request));
-          forbiddenUrl.searchParams.set('from', `${pathname}${request.nextUrl.search}`);
-          return NextResponse.redirect(forbiddenUrl);
+          return forbid(request);
         }
+      }
+      return NextResponse.next();
+    }
+
+    if (request.auth) {
+      if (requiredPermission && !hasPermission(extractRoles(request.auth), requiredPermission)) {
+        return forbid(request);
       }
       return NextResponse.next();
     }

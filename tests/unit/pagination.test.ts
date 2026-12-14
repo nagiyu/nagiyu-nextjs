@@ -91,6 +91,21 @@ describe('parsePagination', () => {
     expect(() => parsePagination(request)).toThrow('limit は 1 から 100 の間で指定してください');
   });
 
+  it.each(['1.5', '1abc', '1e1', '+1', ' 1', '0x10'])(
+    'limit が数字だけでない場合 (%p) エラーをスローする',
+    (limit) => {
+      const request = new NextRequest(
+        `http://localhost/api/test?limit=${encodeURIComponent(limit)}`
+      );
+      expect(() => parsePagination(request)).toThrow(PaginationValidationError);
+    }
+  );
+
+  it('先頭が 0 の数字だけの limit は 10 進で読む', () => {
+    const request = new NextRequest('http://localhost/api/test?limit=010');
+    expect(parsePagination(request)).toEqual({ limit: 10, cursor: undefined });
+  });
+
   it('limitが数値でない場合エラーをスローする', () => {
     const request = new NextRequest('http://localhost/api/test?limit=abc');
     expect(() => parsePagination(request)).toThrow('limit は 1 から 100 の間で指定してください');
